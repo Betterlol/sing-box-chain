@@ -517,6 +517,12 @@ def build(cfg, refresh, allow_partial=False):
     direct_enabled = user_route.get("direct_enabled", True)
     if not isinstance(direct_enabled, bool):
         raise SystemExit("route.direct_enabled 必须是 true 或 false")
+    builtin_direct = {}
+    for key in ("private_direct_enabled", "geosite_cn_direct_enabled", "geoip_cn_direct_enabled"):
+        value = user_route.get(key, True)
+        if not isinstance(value, bool):
+            raise SystemExit(f"route.{key} 必须是 true 或 false")
+        builtin_direct[key] = value
     for prefix in ("front_only", "exit_only"):
         domains = user_route.get(f"{prefix}_domains", [])
         enabled = user_route.get(f"{prefix}_enabled")
@@ -761,16 +767,18 @@ def build(cfg, refresh, allow_partial=False):
     front_only_domains = [d for d in user_route.get("front_only_domains", []) if d]
     exit_only_domains = [d for d in user_route.get("exit_only_domains", []) if d]
 
-    rules = [{"ip_is_private": True, "outbound": "direct"}]
+    rules = []
+    if builtin_direct["private_direct_enabled"]:
+        rules.append({"ip_is_private": True, "outbound": "direct"})
     if direct_enabled and direct_domains:
         rules.append({"domain_suffix": direct_domains, "outbound": "direct"})
     if user_route.get("front_only_enabled") and front_only_domains:
         rules.append({"domain_suffix": front_only_domains, "network": "tcp", "outbound": "front"})
     if user_route.get("exit_only_enabled") and exit_only_domains:
         rules.append({"domain_suffix": exit_only_domains, "network": "tcp", "outbound": "exit"})
-    if "geosite-cn" in have:
+    if "geosite-cn" in have and builtin_direct["geosite_cn_direct_enabled"]:
         rules.append({"rule_set": ["geosite-cn"], "outbound": "direct"})
-    if "geoip-cn" in have:
+    if "geoip-cn" in have and builtin_direct["geoip_cn_direct_enabled"]:
         rules.append({"rule_set": ["geoip-cn"], "outbound": "direct"})
     rules.append({"network": "udp", "outbound": "udp-exit"})
 

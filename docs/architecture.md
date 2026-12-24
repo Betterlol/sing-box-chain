@@ -65,14 +65,16 @@ UDP 不经过出口策略组，默认由 `udp-exit` 选择：
 
 规则在 `tools/build_config.py` 中生成，顺序固定：
 
-1. 私网 IP → `direct`
-2. 开启的 `direct_domains` → `direct`
+1. 私网 IP（`private_direct_enabled`）→ `direct`
+2. 开启的 `direct_domains`（`direct_enabled`）→ `direct`
 3. 开启的 `front_only_domains`（TCP）→ `front`
 4. 开启的 `exit_only_domains`（TCP）→ `exit`
-5. `geosite-cn` → `direct`
-6. `geoip-cn` → `direct`
+5. `geosite-cn`（`geosite_cn_direct_enabled`）→ `direct`
+6. `geoip-cn`（`geoip_cn_direct_enabled`）→ `direct`
 7. 其余 UDP → `udp-exit`
 8. 其余流量 → `proxy`
+
+每个直连类别都有独立开关；关闭某类只删除对应规则，后续规则、UDP 和默认路径仍会继续匹配。`geosite-cn` 的 DNS 分流规则独立于直连开关。
 
 `front` / `exit` / `proxy` 是“选哪个策略组”，不是总开关；名单命中、UDP、DNS 都有独立路径。规则集使用本地 `.srs` 文件，启动时不依赖网络下载。
 

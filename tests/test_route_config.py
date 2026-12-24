@@ -159,6 +159,19 @@ class RouteConfigTests(unittest.TestCase):
         self.assertEqual(node["domain_resolver"], "dns-node")
         self.assertEqual(config["route"]["default_domain_resolver"], "dns-node")
 
+    def test_builtin_direct_switches(self):
+        cfg = copy.deepcopy(self.cfg)
+        cfg["route"].update({
+            "private_direct_enabled": False,
+            "geosite_cn_direct_enabled": False,
+            "geoip_cn_direct_enabled": False,
+        })
+        rules = self.build(cfg)["route"]["rules"]
+        self.assertFalse(any(rule.get("ip_is_private") for rule in rules))
+        self.assertFalse(any("geosite-cn" in (rule.get("rule_set") or []) for rule in rules))
+        self.assertFalse(any("geoip-cn" in (rule.get("rule_set") or []) for rule in rules))
+        self.assertTrue(any(rule.get("outbound") == "udp-exit" for rule in rules))
+
     def test_rules_and_priority(self):
         config = self.build()
         rules = config["route"]["rules"]

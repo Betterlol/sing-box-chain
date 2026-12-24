@@ -154,12 +154,12 @@ Copy-Item .\config\sources.example.json .\config\sources.json
 
 规则按顺序匹配，第一条命中后确定出站：
 
-1. 私网 IP → `direct`。
-2. `direct_domains`（开启时）→ `direct`。
+1. 私网 IP（`private_direct_enabled` 开启时）→ `direct`。
+2. `direct_domains`（`direct_enabled` 开启时）→ `direct`。
 3. `front_only_domains`（开启时，仅 TCP）→ `front`。
 4. `exit_only_domains`（开启时，仅 TCP）→ `exit`。
-5. `geosite-cn` → `direct`。
-6. `geoip-cn` → `direct`。
+5. `geosite-cn`（`geosite_cn_direct_enabled` 开启时）→ `direct`。
+6. `geoip-cn`（`geoip_cn_direct_enabled` 开启时）→ `direct`。
 7. 其余 UDP → `udp-exit`。
 8. 其余流量 → `proxy`。
 
@@ -167,6 +167,9 @@ Copy-Item .\config\sources.example.json .\config\sources.json
 "route": {
   "direct_enabled": true,
   "direct_domains": ["example.com"],
+  "private_direct_enabled": true,
+  "geosite_cn_direct_enabled": true,
+  "geoip_cn_direct_enabled": true,
   "front_only_enabled": true,
   "front_only_domains": ["only-entry.example.com"],
   "exit_only_enabled": true,
@@ -174,7 +177,9 @@ Copy-Item .\config\sources.example.json .\config\sources.json
 }
 ```
 
-域名使用后缀匹配，包含子域名。若名单重叠，`direct_domains` 优先于两份名单，`front_only_domains` 优先于 `exit_only_domains`。`direct_enabled` 省略时默认为 `true`；关闭它不影响私网和国内规则。
+域名使用后缀匹配，包含子域名。若名单重叠，`direct_domains` 优先于两份名单，`front_only_domains` 优先于 `exit_only_domains`。
+
+`direct_enabled`、`private_direct_enabled`、`geosite_cn_direct_enabled`、`geoip_cn_direct_enabled` 省略时默认为 `true`。关闭对应开关会删除该条规则，流量继续交给后面的规则/UDP/默认路径处理；它们彼此独立，关闭 `direct_enabled` 不影响私网、`geosite-cn` 或 `geoip-cn`。`geosite-cn` 的 DNS 分流规则独立保留，不受 `geosite_cn_direct_enabled` 影响。
 
 **`proxy` 只影响未命中前面规则的流量。** 启用的名单会直接选出站，不检查 `proxy` 当前值；UDP 走 `udp-exit`，DNS 有独立分流。因此 `proxy=direct` 不等于全局直连。
 

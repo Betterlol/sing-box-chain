@@ -17,9 +17,14 @@ $script:loading = $false
 $script:dirty = $false
 $script:selfTestError = $null
 $fields = @(
-  @{ Key = 'direct'; Title = '直连名单'; Detail = '命中后直连；关闭不影响私网和国内规则。' },
+  @{ Key = 'direct'; Title = '直连名单'; Detail = '命中后直连；与内置直连开关相互独立。' },
   @{ Key = 'front_only'; Title = '仅入口名单'; Detail = 'TCP 命中后走入口，不经过出口。' },
   @{ Key = 'exit_only'; Title = '仅出口名单'; Detail = 'TCP 命中后走出口，不受 proxy 选择影响。' }
+)
+$builtinFields = @(
+  @{ Key = 'private_direct_enabled'; Title = '私网 IP 直连'; Detail = '关闭后私网地址不再自动直连。' },
+  @{ Key = 'geosite_cn_direct_enabled'; Title = 'geosite-cn 国内域名'; Detail = '关闭后国内域名不再因规则集直连。' },
+  @{ Key = 'geoip_cn_direct_enabled'; Title = 'geoip-cn 国内 IP'; Detail = '关闭后国内 IP 不再因规则集直连。' }
 )
 
 function Read-Config {
@@ -48,6 +53,12 @@ function Read-Config {
       throw "非空名单 $list 缺少 $enabled，请先明确设置。"
     } else { $cfg.route[$enabled] = $false }
   }
+  foreach ($field in $builtinFields) {
+    $key = $field.Key
+    if ($cfg.route.Contains($key)) {
+      if ($cfg.route[$key] -isnot [bool]) { throw "$key 必须是 true 或 false。" }
+    } else { $cfg.route[$key] = $true }
+  }
   return @{ Config = $cfg; Text = $text }
 }
 
@@ -67,6 +78,9 @@ function Load-Form {
       $checks[$key].Checked = $loaded.Config.route["${key}_enabled"]
       $boxes[$key].Text = @($loaded.Config.route["${key}_domains"]) -join "`r`n"
     }
+    foreach ($field in $builtinFields) {
+      $builtinChecks[$field.Key].Checked = [bool]$loaded.Config.route[$field.Key]
+    }
     $script:original = $loaded.Text
     $script:dirty = $false
     $status.Text = '显示已保存配置，不代表运行中的规则。'
@@ -82,6 +96,9 @@ function Save-Form {
     $key = $field.Key
     $current.Config.route["${key}_enabled"] = [bool]$checks[$key].Checked
     $current.Config.route["${key}_domains"] = @($boxes[$key].Text -split '\r?\n' | ForEach-Object { $_.Trim() } | Where-Object { $_ -ne '' })
+  }
+  foreach ($field in $builtinFields) {
+    $current.Config.route[$field.Key] = [bool]$builtinChecks[$field.Key].Checked
   }
   $json = ConvertTo-Json -InputObject $current.Config -Depth 100
   $dir = [IO.Path]::GetDirectoryName([IO.Path]::GetFullPath($ConfigPath))
@@ -109,8 +126,8 @@ function Confirm-Discard {
 $form = [System.Windows.Forms.Form]::new()
 $form.Text = '代理名单配置'
 $form.StartPosition = 'CenterScreen'
-$form.Size = [Drawing.Size]::new(1020, 540)
-$form.MinimumSize = [Drawing.Size]::new(760, 450)
+$form.Size = [Drawing.Size]::new(1200, 560)
+$form.MinimumSize = [Drawing.Size]::new(900, 470)
 $form.Font = [Drawing.Font]::new('Microsoft YaHei UI', 9)
 $form.AutoScaleMode = 'Dpi'
 
@@ -126,20 +143,21 @@ $layout.RowCount = 4
 $form.Controls.Add($layout)
 
 $intro = [System.Windows.Forms.Label]::new()
-$intro.Text = '每行一个域名，按后缀匹配（包含子域名）。优先级：直连 > 仅入口 > 仅出口。名单规则可覆盖 proxy。'
+$intro.Text = '每行一个域名，按后缀匹配（包含子域名）。优先级：直连名单 > 仅入口名单 > 仅出口名单；内置直连开关独立生效。'
 $intro.AutoSize = $true
 $intro.Dock = 'Fill'
 $intro.Padding = [System.Windows.Forms.Padding]::new(0, 0, 0, 12)
 $layout.Controls.Add($intro, 0, 0)
 
 $columns = [System.Windows.Forms.TableLayoutPanel]::new()
-$columns.ColumnCount = 3
+$columns.ColumnCount = 4
 $columns.RowCount = 1
 $columns.Dock = 'Fill'
-for ($i = 0; $i -lt 3; $i++) { [void]$columns.ColumnStyles.Add([System.Windows.Forms.ColumnStyle]::new('Percent', 33.33)) }
+for ($i = 0; $i -lt 4; $i++) { [void]$columns.ColumnStyles.Add([System.Windows.Forms.ColumnStyle]::new('Percent', 25)) }
 $layout.Controls.Add($columns, 0, 1)
 $checks = @{}
 $boxes = @{}
+$builtinChecks = @{}
 for ($i = 0; $i -lt $fields.Count; $i++) {
   $field = $fields[$i]
   $group = [System.Windows.Forms.GroupBox]::new()
@@ -176,6 +194,33 @@ for ($i = 0; $i -lt $fields.Count; $i++) {
   $content.Controls.Add($box, 0, 2)
   $checks[$field.Key] = $check
   $boxes[$field.Key] = $box
+}
+
+$builtinGroup = [System.Windows.Forms.GroupBox]::new()
+$builtinGroup.Text = '内置直连'
+$builtinGroup.Dock = 'Fill'
+$builtinGroup.Padding = [System.Windows.Forms.Padding]::new(10)
+$columns.Controls.Add($builtinGroup, 3, 0)
+$builtinPanel = [System.Windows.Forms.TableLayoutPanel]::new()
+$builtinPanel.Dock = 'Fill'
+$builtinPanel.ColumnCount = 1
+$builtinPanel.RowCount = $builtinFields.Count * 2
+$builtinGroup.Controls.Add($builtinPanel)
+for ($i = 0; $i -lt $builtinFields.Count; $i++) {
+  $field = $builtinFields[$i]
+  $check = [System.Windows.Forms.CheckBox]::new()
+  $check.Text = $field.Title
+  $check.AutoSize = $true
+  $check.add_CheckedChanged({ Set-Dirty })
+  $builtinPanel.Controls.Add($check, 0, $i * 2)
+  $detail = [System.Windows.Forms.Label]::new()
+  $detail.Text = $field.Detail
+  $detail.Dock = 'Fill'
+  $detail.AutoSize = $true
+  $detail.ForeColor = [Drawing.Color]::DimGray
+  $detail.Padding = [System.Windows.Forms.Padding]::new(20, 0, 0, 8)
+  $builtinPanel.Controls.Add($detail, 0, $i * 2 + 1)
+  $builtinChecks[$field.Key] = $check
 }
 
 $status = [System.Windows.Forms.Label]::new()
@@ -221,13 +266,16 @@ try {
   if ($SelfTest) {
     $form.add_Shown({
       try {
-        if ($checks.Count -ne 3 -or $boxes.Count -ne 3) { throw '名单控件数量错误。' }
+        if ($checks.Count -ne 3 -or $boxes.Count -ne 3 -or $builtinChecks.Count -ne 3) { throw '名单控件数量错误。' }
         $checks['direct'].Checked = -not $checks['direct'].Checked
         $boxes['front_only'].Text = "first.example`r`nsecond.example"
+        $builtinChecks['private_direct_enabled'].Checked = -not $builtinChecks['private_direct_enabled'].Checked
+        $expectedPrivate = [bool]$builtinChecks['private_direct_enabled'].Checked
         $save.PerformClick()
         if ($script:selfTestError) { throw $script:selfTestError }
         $after = Read-Config
         if ($after.Config.route.front_only_domains.Count -ne 2) { throw '名单保存失败。' }
+        if ($after.Config.route.private_direct_enabled -ne $expectedPrivate) { throw '内置直连开关保存失败。' }
         [IO.File]::AppendAllText($ConfigPath, ' ')
         $boxes['exit_only'].Text = 'changed.example'
         $conflict = $false

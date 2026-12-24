@@ -19,6 +19,8 @@ def sample_config():
                    "username": "synthetic-user", "password": "synthetic-password",
                    "servers": [{"server": "proxy.example.com", "port": 1080}], "default_index": 1}],
         "route": {"direct_enabled": True, "direct_domains": ["direct.example"],
+                  "private_direct_enabled": True, "geosite_cn_direct_enabled": True,
+                  "geoip_cn_direct_enabled": True,
                   "front_only_enabled": False, "front_only_domains": [],
                   "exit_only_enabled": False, "exit_only_domains": []},
         "tun": {"enabled": True, "mtu": 1400},
@@ -36,6 +38,8 @@ def form_payload(config, revision):
                    "detour": "front", "default_index": 1, "username": "", "password": "",
                    "clear_credentials": False, "servers": [{"server": "proxy.example.com", "port": 1080}]}],
         "route": {"direct_enabled": True, "direct_domains": ["direct.example", "new.example"],
+                  "private_direct_enabled": False, "geosite_cn_direct_enabled": True,
+                  "geoip_cn_direct_enabled": False,
                   "front_only_enabled": False, "front_only_domains": [],
                   "exit_only_enabled": True, "exit_only_domains": ["api.example.com"]},
         "tun": {"enabled": False},
@@ -56,6 +60,9 @@ class ConfigSaveTests(unittest.TestCase):
         self.assertEqual(saved["exits"][0]["password"], "synthetic-password")
         self.assertTrue(saved["custom_root_field"]["preserve"])
         self.assertFalse(saved["tun"]["enabled"])
+        self.assertFalse(saved["route"]["private_direct_enabled"])
+        self.assertTrue(saved["route"]["geosite_cn_direct_enabled"])
+        self.assertFalse(saved["route"]["geoip_cn_direct_enabled"])
         projection = json.dumps(result, ensure_ascii=False)
         self.assertNotIn("synthetic-source-secret", projection)
         self.assertNotIn("synthetic-password", projection)

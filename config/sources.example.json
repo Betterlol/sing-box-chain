@@ -63,6 +63,9 @@
   "route": {
     "direct_enabled": true,
     "direct_domains": [],
+    "private_direct_enabled": true,
+    "geosite_cn_direct_enabled": true,
+    "geoip_cn_direct_enabled": true,
     "front_only_enabled": false,
     "front_only_domains": ["example-front-only.com"],
     "exit_only_enabled": false,

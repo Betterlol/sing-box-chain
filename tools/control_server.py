@@ -270,6 +270,8 @@ def save_config(payload: dict, path: Path = CONFIG_PATH) -> dict:
             domains_key = f"{key}_domains"
             route[enabled_key] = _bool(route_payload.get(enabled_key), enabled_key)
             route[domains_key] = _domains(route_payload.get(domains_key), domains_key)
+        for key in ("private_direct_enabled", "geosite_cn_direct_enabled", "geoip_cn_direct_enabled"):
+            route[key] = _bool(route_payload.get(key, route.get(key, True)), key)
         tun_payload = payload.get("tun")
         if not isinstance(tun_payload, dict):
             raise RequestError("TUN 设置格式无效。")
@@ -329,6 +331,9 @@ def config_projection(config: dict, revision: str) -> dict:
         "route": {
             "direct_enabled": route.get("direct_enabled", True),
             "direct_domains": route.get("direct_domains", []),
+            "private_direct_enabled": route.get("private_direct_enabled", True),
+            "geosite_cn_direct_enabled": route.get("geosite_cn_direct_enabled", True),
+            "geoip_cn_direct_enabled": route.get("geoip_cn_direct_enabled", True),
             "front_only_enabled": route.get("front_only_enabled", False),
             "front_only_domains": route.get("front_only_domains", []),
             "exit_only_enabled": route.get("exit_only_enabled", False),

@@ -53,7 +53,8 @@ function renderRoutes(){
   const route=state.config.route;const fields=[
     ["直连名单","direct"],["仅入口名单","front_only"],["仅出口名单","exit_only"]
   ];
-  $("#routes").innerHTML=fields.map(([title,key])=>`<article class="route-card" data-route="${key}"><div class="route-card-head"><strong>${title}</strong>${check("启用",route[`${key}_enabled`],`${key}_enabled`)}</div><div class="field"><label>域名后缀，每行一个</label><textarea data-field="${key}_domains" spellcheck="false">${esc((route[`${key}_domains`]||[]).join("\n"))}</textarea></div></article>`).join("");
+  const builtin=`<article class="route-card" style="grid-column:1/-1" data-route="builtin"><div class="route-card-head"><strong>内置直连</strong></div><div class="field">${check("私网 IP 直连",route.private_direct_enabled!==false,"private_direct_enabled")}${check("geosite-cn 国内域名",route.geosite_cn_direct_enabled!==false,"geosite_cn_direct_enabled")}${check("geoip-cn 国内 IP",route.geoip_cn_direct_enabled!==false,"geoip_cn_direct_enabled")}</div></article>`;
+  $("#routes").innerHTML=fields.map(([title,key])=>`<article class="route-card" data-route="${key}"><div class="route-card-head"><strong>${title}</strong>${check("启用",route[`${key}_enabled`],`${key}_enabled`)}</div><div class="field"><label>域名后缀，每行一个</label><textarea data-field="${key}_domains" spellcheck="false">${esc((route[`${key}_domains`]||[]).join("\n"))}</textarea></div></article>`).join("")+builtin;
   $("#tun-enabled").checked=state.config.tun.enabled;
   $("#tun-label").textContent=state.config.tun.enabled?"配置启用 TUN":"配置使用非 TUN";
 }
@@ -112,6 +113,8 @@ function collectConfig(){
   });
   const route={};
   for(const key of ["direct","front_only","exit_only"]){const card=document.querySelector(`[data-route="${key}"]`);route[`${key}_enabled`]=card.querySelector(`[data-field="${key}_enabled"]`).checked;route[`${key}_domains`]=card.querySelector(`[data-field="${key}_domains"]`).value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean)}
+  const builtin=document.querySelector('[data-route="builtin"]');
+  for(const key of ["private_direct_enabled","geosite_cn_direct_enabled","geoip_cn_direct_enabled"]) route[key]=builtin.querySelector(`[data-field="${key}"]`).checked;
   return {revision:state.config.revision,sources,exits,route,tun:{enabled:$("#tun-enabled").checked}}
 }
 async function saveConfig(){
