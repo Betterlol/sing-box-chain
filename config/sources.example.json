@@ -1,0 +1,88 @@
+{
+  "inbound": {
+    "listen": "127.0.0.1",
+    "port": 2080
+  },
+  "clash_api": "127.0.0.1:19090",
+  "cache_ttl_minutes": 60,
+
+  "sources": [
+    {
+      "id": "a",
+      "label": "入口 A",
+      "prefix": "A",
+      "enabled": true,
+      "url": "https://sub.example.com/api/v1/client/subscribe?token=REPLACE_ME"
+    },
+    {
+      "id": "b",
+      "label": "入口 B",
+      "prefix": "B",
+      "enabled": true,
+      "url": "https://sub2.example.com/api/v1/client/subscribe?token=REPLACE_ME"
+    }
+  ],
+
+  "filter": {
+    "deny_name_patterns": [
+      "剩余流量", "套餐到期", "到期", "流量", "官网", "电报", "订阅", "群",
+      "过滤掉", "防失联",
+      "Expire", "Traffic", "Official"
+    ]
+  },
+
+  "exits": [
+    {
+      "id": "x",
+      "label": "出口渠道 X",
+      "prefix": "EX",
+      "protocol": "socks5",
+      "username": "REPLACE_USER",
+      "password": "REPLACE_PASS",
+      "default_index": 1,
+      "servers": [
+        { "server": "198.51.100.10", "port": 1080 },
+        { "server": "198.51.100.11", "port": 1080 }
+      ]
+    },
+    {
+      "id": "y",
+      "label": "出口渠道 Y",
+      "prefix": "EY",
+      "protocol": "http",
+      "username": "REPLACE_USER",
+      "password": "REPLACE_PASS",
+      "detour": "front",
+      "default_index": 1,
+      "servers": [
+        { "server": "203.0.113.20", "port": 8080 }
+      ]
+    }
+  ],
+
+  "route": {
+    "direct_enabled": true,
+    "direct_domains": [],
+    "front_only_enabled": false,
+    "front_only_domains": ["example-front-only.com"],
+    "exit_only_enabled": false,
+    "exit_only_domains": ["example-exit-only.com"]
+  },
+
+  "tun": {
+    "enabled": true,
+    "interface_name": "singbox-tun",
+    "address": ["172.19.0.1/30"],
+    "mtu": 9000,
+    "stack": "mixed",
+    "auto_route": true,
+    "strict_route": false
+  },
+
+  "dns": {
+    "cn": "223.5.5.5",
+    "remote": "1.1.1.1"
+  },
+
+  "test_url": "https://www.gstatic.com/generate_204"
+}

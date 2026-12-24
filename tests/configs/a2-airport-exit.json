@@ -1,0 +1,9 @@
+{
+  "log": { "level": "warn" },
+  "inbounds": [
+    { "type": "socks", "tag": "airport", "listen": "127.0.0.1", "listen_port": 11080 },
+    { "type": "socks", "tag": "exit",    "listen": "127.0.0.1", "listen_port": 11081 }
+  ],
+  "outbounds": [ { "type": "direct", "tag": "direct" } ],
+  "route": { "final": "direct" }
+}

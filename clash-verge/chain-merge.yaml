@@ -1,0 +1,45 @@
+# ============================================================
+# Clash Verge Rev —— 订阅右键 → 编辑 → Merge（YAML）标签页
+# 把下面内容粘进去并保存，Verge 会自动把「当前订阅」+「这段覆写」合成最终配置。
+# 不要直接改订阅生成的 profile 文件，订阅更新时会被覆盖，这正是最容易踩的坑。
+#
+# 效果：客户端 → 入口(订阅自动择优) → 出口代理 → 目标站
+# 出口侧用 fallback，只有节点真的挂了才切 IP；想按延迟择优可改成 url-test。
+# ============================================================
+
+prepend-proxies:
+  - name: "EX-01"
+    type: socks5
+    server: 1.2.3.4
+    port: 1080
+    username: "REPLACE_EXIT_USER"
+    password: "REPLACE_EXIT_PASS"
+    udp: false
+    # ↑ 关键：让这个出口节点的「拨号」走入口订阅的自动选择组
+    dialer-proxy: "自动选择"
+
+  - name: "EX-02"
+    type: socks5
+    server: 5.6.7.8
+    port: 1080
+    username: "REPLACE_EXIT_USER"
+    password: "REPLACE_EXIT_PASS"
+    udp: false
+    dialer-proxy: "自动选择"
+
+prepend-proxy-groups:
+  # 出口池：故障转移。只有当前节点体检失败才换，出口 IP 相对稳定。
+  - name: "出口"
+    type: fallback
+    proxies:
+      - "EX-01"
+      - "EX-02"
+    url: "https://www.gstatic.com/generate_204"
+    interval: 300
+    tolerance: 50
+
+# 把默认出口改成「出口」组。
+# 注意：如果订阅里已经有 MATCH 规则，这里 append 的这条永远不会命中，
+# 需要改用 override-rules 或把订阅里的 MATCH 换成别的组。
+append-rules:
+  - MATCH,出口

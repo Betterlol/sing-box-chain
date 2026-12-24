@@ -1,0 +1,30 @@
+# 构建产物与缓存
+build/
+__pycache__/
+*.pyc
+
+# sing-box 二进制（约 88MB），用 tools/get-sing-box.ps1 下载
+bin/
+
+# 面板前端，可随时重新下载
+sing-box/ui/
+
+# 运行时缓存
+sing-box/cache.db
+
+# 生成的 sing-box 配置：含明文凭据，且可用 build.ps1 重建
+sing-box/config.chain.json
+
+# 唯一输入文件：含订阅 token 和出口代理密码
+config/sources.json
+
+# 渠道下发的代理清单（含账号密码）
+*proxies*.txt
+node*-free*.txt
+node*.txt
+
+# 本地文档和工具目录
+INFO.md
+.claude/
+.playwright-mcp/
+.dsh-acl-recovery/

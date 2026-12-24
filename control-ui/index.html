@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Working VPN 控制面板</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark">W</span><div><strong>Working VPN</strong><small>本机控制面板</small></div></div>
+    <div class="top-actions"><span id="core-status" class="status-chip">正在读取状态</span><a class="button secondary" href="http://127.0.0.1:19090/ui/" target="_blank" rel="noopener">打开 MetaCubeXD</a></div>
+  </header>
+  <main>
+    <section class="hero">
+      <div><p class="eyebrow">LOCAL CONTROL</p><h1>代理控制台</h1><p class="muted">管理本机 sing-box、Windows 系统代理和常用配置。</p></div>
+      <button id="refresh" class="icon-button" type="button" aria-label="刷新状态">刷新状态</button>
+    </section>
+
+    <section class="status-grid" aria-label="当前状态">
+      <article class="status-card"><span class="card-label">内核状态</span><strong id="runtime-mode">读取中</strong><small id="runtime-detail">—</small></article>
+      <article class="status-card"><span class="card-label">系统代理</span><strong id="proxy-state">读取中</strong><small id="proxy-detail">—</small></article>
+      <article class="status-card"><span class="card-label">入口 / 出口</span><strong id="selector-state">读取中</strong><small>运行时节点选择在 MetaCubeXD 中完成</small></article>
+    </section>
+    <div id="warning" class="notice warning hidden" role="status"></div>
+
+    <section class="panel">
+      <div class="section-heading"><div><p class="eyebrow">CONTROL</p><h2>运行与系统代理</h2></div><span class="muted small">TUN 操作会请求 UAC 管理员授权</span></div>
+      <div class="action-grid">
+        <div class="action-card"><div><strong>系统代理</strong><p>仅作用于当前 Windows 用户；TUN 模式会自动关闭。</p></div><div class="button-row"><button id="proxy-on" class="button primary" type="button">打开</button><button id="proxy-off" class="button secondary" type="button">关闭</button><button id="proxy-restore" class="button ghost" type="button">恢复旧设置</button></div></div>
+        <div class="action-card"><div><strong>sing-box</strong><p>按当前已应用配置启动。非 TUN 模式使用系统代理和 2080 端口。</p></div><div class="button-row"><button id="start-tun" class="button primary" type="button">启动 TUN</button><button id="start-mixed" class="button secondary" type="button">启动非 TUN</button><button id="stop-core" class="button danger" type="button">停止</button></div></div>
+      </div>
+      <div class="operation-box hidden" id="operation-box" role="status"><span class="spinner"></span><div><strong id="operation-title">操作进行中</strong><pre id="operation-output"></pre></div></div>
+    </section>
+
+    <section class="panel config-panel">
+      <div class="section-heading"><div><p class="eyebrow">CONFIGURATION</p><h2>常用配置</h2><p class="muted">保存只修改源配置；“应用”会重建配置并重启内核，连接会短暂中断。</p></div></div>
+      <div class="subsection"><div class="subheading"><div><h3>订阅来源</h3><p>留空的已保存订阅地址保持不变；已保存地址不会显示在网页中。</p></div><button id="add-source" class="button secondary small-button" type="button">添加订阅</button></div><div id="sources" class="form-list"></div></div>
+      <div class="subsection"><div class="subheading"><div><h3>出口渠道</h3><p>用户名和密码为写入框；留空会保留现有值。</p></div><button id="add-exit" class="button secondary small-button" type="button">添加出口渠道</button></div><div id="exits" class="form-list"></div></div>
+      <div class="subsection"><div class="subheading"><div><h3>路由名单</h3><p>每行一个域名后缀。</p></div></div><div id="routes" class="route-grid"></div></div>
+      <div class="subsection mode-card"><div><div><h3>TUN 配置</h3><p>这是下次应用配置时的目标模式，与当前正在运行的模式分开保存。</p></div></div><label class="switch"><input id="tun-enabled" type="checkbox"><span class="slider"></span><span id="tun-label">关闭 TUN</span></label></div>
+      <div class="form-footer"><span id="config-message" class="muted" role="status">正在载入配置…</span><div class="button-row"><button id="reload-config" class="button ghost" type="button">重新载入</button><button id="save-config" class="button secondary" type="button">保存</button><button id="apply-config" class="button primary" type="button">应用并重启</button></div></div>
+    </section>
+    <footer><span>控制接口仅绑定在本机回环地址。</span><span>遇到问题可查看 <code>build\sing-box.err.log</code>。</span></footer>
+  </main>
+  <div id="toast" class="toast hidden" role="alert"></div>
+</body>
+</html>

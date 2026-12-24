@@ -1,0 +1,34 @@
+{
+  "log": { "level": "warn" },
+  "experimental": { "clash_api": { "external_controller": "127.0.0.1:19093" } },
+  "inbounds": [
+    { "type": "mixed", "tag": "m", "listen": "127.0.0.1", "listen_port": 12080 }
+  ],
+  "outbounds": [
+    { "type": "socks", "tag": "FRONT", "server": "127.0.0.1", "server_port": 11080,
+      "version": "5" },
+
+    { "type": "urltest", "tag": "front-auto", "outbounds": [ "FRONT" ],
+      "url": "https://www.gstatic.com/generate_204", "interval": "1m", "tolerance": 50 },
+
+    { "type": "socks", "tag": "EX-01", "server": "127.0.0.1", "server_port": 11081,
+      "version": "5", "network": "tcp", "detour": "front-auto" },
+
+    { "type": "urltest", "tag": "exit-auto", "outbounds": [ "EX-01" ],
+      "url": "https://www.gstatic.com/generate_204", "interval": "1m", "tolerance": 50 },
+
+    { "type": "selector", "tag": "exit", "outbounds": [ "EX-01", "exit-auto" ], "default": "EX-01" },
+
+    { "type": "selector", "tag": "udp-exit", "outbounds": [ "front-auto", "exit", "direct" ],
+      "default": "front-auto" },
+
+    { "type": "direct", "tag": "direct" }
+  ],
+  "route": {
+    "rules": [
+      { "network": "udp", "outbound": "udp-exit" },
+      { "ip_is_private": true, "outbound": "direct" }
+    ],
+    "final": "exit"
+  }
+}

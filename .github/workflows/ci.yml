@@ -1,0 +1,36 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Download sing-box
+        shell: pwsh
+        run: ./tools/get-sing-box.ps1
+
+      - name: Run Python unit tests
+        shell: pwsh
+        run: python -m unittest discover -s tests -t . -p "test_*.py" -v
+
+      - name: Run chain smoke test
+        shell: pwsh
+        run: ./tests/chain-smoke.ps1
