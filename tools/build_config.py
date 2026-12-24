@@ -35,6 +35,14 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
+# Windows 上 stdout 被重定向时可能默认使用 cp1252，打印中文日志会抛
+# UnicodeEncodeError；脚本日志统一改用 UTF-8，避免 CI/重定向输出失败。
+for _stream in (sys.stdout, sys.stderr):
+    try:
+        _stream.reconfigure(encoding="utf-8", errors="replace")
+    except (AttributeError, ValueError):
+        pass
+
 ROOT = Path(__file__).resolve().parent.parent
 BUILD = ROOT / "build"
 CACHE = BUILD / "cache"
