@@ -1,4 +1,5 @@
 import json
+import locale
 import subprocess
 import tempfile
 import threading
@@ -205,6 +206,15 @@ class ControlApiTests(unittest.TestCase):
                 self.call("/api/operations", "POST", headers, json.dumps({"action": "run arbitrary command"}).encode())
         self.assertEqual(error.exception.code, 400)
         operation_args.assert_not_called()
+
+
+class OutputDecodingTests(unittest.TestCase):
+    def test_mixed_utf8_and_local_encoding_lines(self):
+        fallback = locale.getpreferredencoding(False)
+        local = b"local-\xff\n"
+        raw = "中文输出\n".encode("utf-8") + local + "结束\n".encode("utf-8")
+        expected = "中文输出\n" + local.decode(fallback, errors="replace") + "结束\n"
+        self.assertEqual(control_server._decode_output(raw), expected)
 
 
 if __name__ == "__main__":

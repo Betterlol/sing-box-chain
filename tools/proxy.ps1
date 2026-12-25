@@ -21,6 +21,10 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+# 控制页/重定向输出统一使用 UTF-8，避免中文在不同代码页下乱码
+$utf8 = [System.Text.UTF8Encoding]::new($false)
+try { [Console]::OutputEncoding = $utf8 } catch { }
+$OutputEncoding = $utf8
 
 $RegPath  = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Internet Settings'
 $BackupAt = Join-Path (Split-Path -Parent (Split-Path -Parent $PSCommandPath)) 'build\proxy-backup.json'

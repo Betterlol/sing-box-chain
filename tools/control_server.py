@@ -472,16 +472,32 @@ def _decode_output(raw: bytes) -> str:
     try:
         return raw.decode("utf-8")
     except UnicodeDecodeError:
-        return raw.decode(locale.getpreferredencoding(False), errors="replace")
+        # 兼容旧脚本/外部命令偶尔输出的本地代码页文本：逐行先试 UTF-8，
+        # 失败的行才退回系统代码页，避免一行乱码拖垮整段输出。
+        fallback = locale.getpreferredencoding(False)
+        lines = []
+        for line in raw.splitlines(keepends=True):
+            try:
+                lines.append(line.decode("utf-8"))
+            except UnicodeDecodeError:
+                lines.append(line.decode(fallback, errors="replace"))
+        return "".join(lines)
 
 
 def _run_operation_command(args: list[str], timeout: int = 900) -> subprocess.CompletedProcess:
     # Use a temporary file instead of PIPE so long-lived background children (such as
     # non-elevated sing-box.exe launched by Start-Process) cannot keep stdout/stderr pipes
     # open and hang operation completion after the PowerShell script has already exited.
+    env = os.environ.copy()
+    env.update({
+        "PYTHONUTF8": "1",
+        "PYTHONIOENCODING": "utf-8",
+        "PYTHONLEGACYWINDOWSSTDIO": "0",
+    })
     with tempfile.TemporaryFile() as capture:
         proc = subprocess.run(args, cwd=ROOT, stdin=subprocess.DEVNULL,
-                              stdout=capture, stderr=subprocess.STDOUT, timeout=timeout)
+                              stdout=capture, stderr=subprocess.STDOUT, timeout=timeout,
+                              env=env)
         capture.seek(0)
         captured = _decode_output(capture.read())
     output = captured or ((proc.stdout or "") + (proc.stderr or ""))
