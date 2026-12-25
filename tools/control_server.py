@@ -421,13 +421,39 @@ def _clash_groups() -> dict:
         return {}
 
 
+def _configured_inbound() -> tuple[str, int]:
+    generated = ROOT / "sing-box" / "config.chain.json"
+    if generated.exists():
+        try:
+            generated_config = json.loads(generated.read_text(encoding="utf-8-sig"))
+            for item in generated_config.get("inbounds", []):
+                if item.get("type") == "mixed":
+                    listen = str(item.get("listen") or "127.0.0.1")
+                    port = int(item.get("listen_port") or 2080)
+                    return listen, port
+        except (OSError, ValueError, TypeError):
+            pass
+    source = ROOT / "config" / "sources.json"
+    if source.exists():
+        try:
+            source_config = json.loads(source.read_text(encoding="utf-8-sig"))
+            inbound = source_config.get("inbound") or {}
+            listen = str(inbound.get("listen") or "127.0.0.1")
+            port = int(inbound.get("port") or 2080)
+            return listen, port
+        except (OSError, ValueError, TypeError):
+            pass
+    return "127.0.0.1", 2080
+
+
 def runtime_status(include_groups: bool = True) -> dict:
     state = _runtime_process_state()
     proxy = _proxy_state()
     mode = "tun" if state["running"] and state["tun"] else "mixed" if state["running"] else "stopped"
+    listen_host, listen_port = _configured_inbound()
     listener = False
     try:
-        with socket.create_connection(("127.0.0.1", 2080), timeout=0.4):
+        with socket.create_connection((listen_host, listen_port), timeout=0.4):
             listener = True
     except OSError:
         pass
@@ -512,7 +538,8 @@ def _run_operation(operation_id: str, action: str) -> None:
     try:
         state = runtime_status()
         if action == "proxy_on" and (state["mode"] != "mixed" or not state["listener"]):
-            raise RequestError("请先启动非 TUN 模式并确认 127.0.0.1:2080 正在监听。")
+            listen_host, listen_port = _configured_inbound()
+            raise RequestError(f"请先启动非 TUN 模式并确认 {listen_host}:{listen_port} 正在监听。")
         if action in ("start_tun", "start_mixed") and state["config_pending"]:
             raise RequestError("源配置尚未应用，请先重建配置。")
         if action == "start_tun" and not state["generated_tun"]:

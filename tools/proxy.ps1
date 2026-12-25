@@ -1,6 +1,6 @@
-# Windows 系统代理开关（改的是「设置 → 网络和 Internet → 代理」那一栏）
+﻿# Windows 系统代理开关（改的是「设置 → 网络和 Internet → 代理」那一栏）
 #
-#   .\tools\proxy.ps1 on         打开系统代理，指向 127.0.0.1:2080
+#   .\tools\proxy.ps1 on         打开系统代理，指向配置中的本地端口（默认 127.0.0.1:2080）
 #   .\tools\proxy.ps1 off        关闭系统代理
 #   .\tools\proxy.ps1 status     看当前状态
 #   .\tools\proxy.ps1 restore    恢复成第一次开之前的那套设置
@@ -15,7 +15,7 @@ param(
   [ValidateSet('on', 'off', 'status', 'restore')]
   [string]$Action = 'status',
 
-  [string]$Proxy = '127.0.0.1:2080',
+  [string]$Proxy = '',
 
   [string]$Bypass = 'localhost;127.*;10.*;172.16.*;172.17.*;172.18.*;172.19.*;172.20.*;172.21.*;172.22.*;172.23.*;172.24.*;172.25.*;172.26.*;172.27.*;172.28.*;172.29.*;172.30.*;172.31.*;192.168.*;<local>'
 )
@@ -26,8 +26,13 @@ $utf8 = [System.Text.UTF8Encoding]::new($false)
 try { [Console]::OutputEncoding = $utf8 } catch { }
 $OutputEncoding = $utf8
 
+$Root     = Split-Path -Parent (Split-Path -Parent $PSCommandPath)
+. (Join-Path $Root 'tools\inbound_port.ps1')
+if (-not $Proxy) {
+  $Proxy = (Get-ConfiguredInbound -Root $Root).Endpoint
+}
 $RegPath  = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Internet Settings'
-$BackupAt = Join-Path (Split-Path -Parent (Split-Path -Parent $PSCommandPath)) 'build\proxy-backup.json'
+$BackupAt = Join-Path $Root 'build\proxy-backup.json'
 
 # 让改动立刻生效，不用重开浏览器
 if (-not ('Win32.WinInet' -as [type])) {

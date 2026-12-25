@@ -1,7 +1,7 @@
-# 一键启动：启动 sing-box（默认 TUN 全局接管）+ 处理系统代理
+﻿# 一键启动：启动 sing-box（默认 TUN 全局接管）+ 处理系统代理
 #
 #   .\sing-box\start.ps1              默认：TUN 模式（需要管理员，会自动请求提权）
-#   .\sing-box\start.ps1 -NoTun       不开 TUN，退回「系统代理 + 2080 端口」模式
+#   .\sing-box\start.ps1 -NoTun       不开 TUN，退回「系统代理 + 本地端口」模式
 #   .\sing-box\start.ps1 -Foreground  前台运行（实时看日志）
 #   .\sing-box\start.ps1 -NoProxy     不动系统代理
 #   .\sing-box\stop.ps1               停止并善后
@@ -35,7 +35,9 @@ $pidFile     = Join-Path $root 'build\sing-box.pid'
 $proxyScript = Join-Path $root 'tools\proxy.ps1'
 $stopScript   = Join-Path $here 'stop.ps1'
 $controlPageScript = Join-Path $root 'tools\control_page.ps1'
-$Port        = 2080
+. (Join-Path $root 'tools\inbound_port.ps1')
+$inbound     = Get-ConfiguredInbound -Root $root
+$Port        = $inbound.Port
 $TunName     = 'singbox-tun'
 
 # 出错时别让窗口一闪而过（只在提权窗口里暂停，避免卡住自动化调用）
@@ -197,7 +199,7 @@ if ($proc.HasExited -or -not (Test-Listening)) {
 
 if ($wantProxy) { & $proxyScript on }
 
-$modeText = if ($hasTun) { 'TUN 全局接管 + 2080 端口' } else { '系统代理 + 2080 端口' }
+$modeText = if ($hasTun) { "TUN 全局接管 + $Port 端口" } else { "系统代理 + $Port 端口" }
 Write-Host ''
 Write-Host "sing-box 已启动   PID=$($proc.Id)   模式=$modeText" -ForegroundColor Green
 Write-Host "  Web 面板 : http://127.0.0.1:19090/ui/" -ForegroundColor Green

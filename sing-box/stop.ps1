@@ -1,4 +1,4 @@
-# 一键停止：停 sing-box + 善后系统代理
+﻿# 一键停止：停 sing-box + 善后系统代理
 #
 #   .\sing-box\stop.ps1              停止并把系统代理关掉（推荐，避免断网）
 #   .\sing-box\stop.ps1 -Restore     停止并还原成最初那套设置（比如 Clash Verge 的 7897）
@@ -25,6 +25,8 @@ $here        = Split-Path -Parent $PSCommandPath
 $root        = Split-Path -Parent $here
 $pidFile     = Join-Path $root 'build\sing-box.pid'
 $proxyScript = Join-Path $root 'tools\proxy.ps1'
+. (Join-Path $root 'tools\inbound_port.ps1')
+$inbound     = Get-ConfiguredInbound -Root $root
 $RegPath     = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Internet Settings'
 
 function Test-Admin {
@@ -138,7 +140,7 @@ if ($Restore) {
   & $proxyScript restore
 } else {
   $k = Get-ItemProperty -Path $RegPath -ErrorAction SilentlyContinue
-  if ($k.ProxyServer -eq '127.0.0.1:2080') {
+  if ($k.ProxyServer -eq $inbound.Endpoint) {
     if ($k.ProxyEnable -eq 1) {
       & $proxyScript off
     } else {

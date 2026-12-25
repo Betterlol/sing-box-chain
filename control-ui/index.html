@@ -30,7 +30,7 @@
       <div class="section-heading"><div><p class="eyebrow">CONTROL</p><h2>运行与系统代理</h2></div><span class="muted small">TUN 操作会请求 UAC 管理员授权</span></div>
       <div class="action-grid">
         <div class="action-card"><div><strong>系统代理</strong><p>仅作用于当前 Windows 用户；TUN 模式会自动关闭。</p></div><div class="button-row"><button id="proxy-on" class="button primary" type="button">打开</button><button id="proxy-off" class="button secondary" type="button">关闭</button><button id="proxy-restore" class="button ghost" type="button">恢复旧设置</button></div></div>
-        <div class="action-card"><div><strong>sing-box</strong><p>按当前已应用配置启动。非 TUN 模式使用系统代理和 2080 端口。</p></div><div class="button-row"><button id="start-tun" class="button primary" type="button">启动 TUN</button><button id="start-mixed" class="button secondary" type="button">启动非 TUN</button><button id="stop-core" class="button danger" type="button">停止</button></div></div>
+        <div class="action-card"><div><strong>sing-box</strong><p>按当前已应用配置启动。非 TUN 模式使用系统代理和配置的本地端口。</p></div><div class="button-row"><button id="start-tun" class="button primary" type="button">启动 TUN</button><button id="start-mixed" class="button secondary" type="button">启动非 TUN</button><button id="stop-core" class="button danger" type="button">停止</button></div></div>
       </div>
       <div class="operation-box hidden" id="operation-box" role="status"><span class="spinner"></span><div><strong id="operation-title">操作进行中</strong><pre id="operation-output"></pre></div></div>
     </section>

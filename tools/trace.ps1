@@ -1,4 +1,4 @@
-# 打印完整链路：客户端 -> 入口节点 -> 出口节点 -> 目标
+﻿# 打印完整链路：客户端 -> 入口节点 -> 出口节点 -> 目标
 #
 # 面板（MetaCubeXD）的"连接"页和"网络拓扑"只显示路由链（exit -> 出口节点），
 # 看不到 detour 那一跳。因为 sing-box 的 Clash API 的 chains 字段不含 detour。
@@ -111,8 +111,11 @@ Write-Host ''
 
 # ---------- 可选：真实请求 ----------
 if ($Test) {
+  $mixedIn = $cfg.inbounds | Where-Object { $_.type -eq 'mixed' } | Select-Object -First 1
+  $inListen = if ($mixedIn -and $mixedIn.listen) { $mixedIn.listen } else { '127.0.0.1' }
+  $inPort = if ($mixedIn -and $mixedIn.listen_port) { $mixedIn.listen_port } else { 2080 }
   Write-Host '  实际测试：' -ForegroundColor DarkGray
-  $out = & curl.exe -sS -m 45 -x 'socks5h://127.0.0.1:2080' $Domain 2>&1
+  $out = & curl.exe -sS -m 45 -x "socks5h://${inListen}:${inPort}" $Domain 2>&1
   if ($LASTEXITCODE -eq 0) {
     Write-Host ("    落地 -> {0}" -f (($out | Out-String).Trim())) -ForegroundColor Green
   } else {
