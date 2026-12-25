@@ -1,4 +1,4 @@
-﻿param(
+param(
   [switch]$NoTun,
   [switch]$NoControlPage,
   [switch]$Elevated,
@@ -24,12 +24,13 @@ function Get-RunningState {
 }
 
 function Invoke-Elevated($StopOnlyMode, $ForceNoTun) {
-  $arguments = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$PSCommandPath`"", '-Elevated')
+  $arguments = @('-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', "`"$PSCommandPath`"", '-Elevated')
   if ($StopOnlyMode) { $arguments += '-StopOnly' }
   if ($ForceNoTun) { $arguments += '-NoTun' }
   $arguments += '-NoControlPage'
   try {
-    $proc = Start-Process -FilePath (Get-Process -Id $PID).Path -ArgumentList $arguments -Verb RunAs -Wait -PassThru
+    # Hidden 避免提权后的控制台窗口被鼠标选中进入 QuickEdit 选择模式，从而暂停整个脚本
+    $proc = Start-Process -FilePath (Get-Process -Id $PID).Path -ArgumentList $arguments -Verb RunAs -WindowStyle Hidden -Wait -PassThru
     return $proc.ExitCode
   } catch {
     Write-Error "管理员操作被取消或无法启动：$($_.Exception.Message)"

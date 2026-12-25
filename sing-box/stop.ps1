@@ -1,4 +1,4 @@
-﻿# 一键停止：停 sing-box + 善后系统代理
+# 一键停止：停 sing-box + 善后系统代理
 #
 #   .\sing-box\stop.ps1              停止并把系统代理关掉（推荐，避免断网）
 #   .\sing-box\stop.ps1 -Restore     停止并还原成最初那套设置（比如 Clash Verge 的 7897）
@@ -42,16 +42,16 @@ if (-not $Elevated -and -not (Test-Admin)) {
   if ((Get-RunningMode) -eq 'tun') {
     Write-Host 'TUN 模式下的 sing-box 是管理员进程，需要提权才能停止…' -ForegroundColor Yellow
     Write-Host '（会弹出 UAC 窗口，请点「是」）' -ForegroundColor Yellow
-    $argList = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$PSCommandPath`"", '-Elevated')
+    $argList = @('-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', "`"$PSCommandPath`"", '-Elevated')
     if ($Restore)   { $argList += '-Restore' }
     if ($KeepProxy) { $argList += '-KeepProxy' }
     if ($NoPause)   { $argList += '-NoPause' }
     try {
       if ($NoPause) {
-        $elevatedProc = Start-Process -FilePath (Get-Process -Id $PID).Path -ArgumentList $argList -Verb RunAs -Wait -PassThru
+        $elevatedProc = Start-Process -FilePath (Get-Process -Id $PID).Path -ArgumentList $argList -Verb RunAs -WindowStyle Hidden -Wait -PassThru
         exit $elevatedProc.ExitCode
       }
-      Start-Process -FilePath (Get-Process -Id $PID).Path -ArgumentList $argList -Verb RunAs | Out-Null
+      Start-Process -FilePath (Get-Process -Id $PID).Path -ArgumentList $argList -Verb RunAs -WindowStyle Hidden | Out-Null
     } catch {
       Write-Host "提权被拒绝：$($_.Exception.Message)" -ForegroundColor Red
       Write-Host 'TUN 网卡和路由会一直留着，机器可能上不了网。请手动以管理员身份运行本脚本。' -ForegroundColor Red

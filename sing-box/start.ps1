@@ -1,4 +1,4 @@
-﻿# 一键启动：启动 sing-box（默认 TUN 全局接管）+ 处理系统代理
+# 一键启动：启动 sing-box（默认 TUN 全局接管）+ 处理系统代理
 #
 #   .\sing-box\start.ps1              默认：TUN 模式（需要管理员，会自动请求提权）
 #   .\sing-box\start.ps1 -NoTun       不开 TUN，退回「系统代理 + 2080 端口」模式
@@ -104,12 +104,13 @@ $wantMode = if ($hasTun) { 'tun' } else { 'mixed' }
 if ($hasTun -and -not (Test-Admin)) {
   Write-Host 'TUN 模式需要管理员权限，正在请求提权…' -ForegroundColor Yellow
   Write-Host '（会弹出 UAC 窗口，请点「是」）' -ForegroundColor Yellow
-  $argList = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$PSCommandPath`"", '-Elevated', '-NoControlPage')
+  $argList = @('-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', "`"$PSCommandPath`"", '-Elevated', '-NoControlPage')
   if ($NoPause) { $argList += '-NoPause' }
   if ($Foreground) { $argList += '-Foreground' }
   if ($NoProxy)    { $argList += '-NoProxy' }
   try {
-    Start-Process -FilePath (Get-Process -Id $PID).Path -ArgumentList $argList -Verb RunAs | Out-Null
+    # Hidden 避免提权后的控制台窗口被鼠标选中进入 QuickEdit 选择模式，从而暂停整个脚本
+    Start-Process -FilePath (Get-Process -Id $PID).Path -ArgumentList $argList -Verb RunAs -WindowStyle Hidden | Out-Null
   } catch {
     Write-Host "提权被拒绝：$($_.Exception.Message)" -ForegroundColor Red
     Write-Host '可以改用无 TUN 模式：.\sing-box\start.ps1 -NoTun' -ForegroundColor Yellow

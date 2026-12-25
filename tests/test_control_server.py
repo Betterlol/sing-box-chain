@@ -170,6 +170,16 @@ class ControlApiTests(unittest.TestCase):
         self.assertEqual(restart_script.count("& $stopScript -Elevated -NoPause | Out-Null"), 2)
         self.assertIn("& $stopScript -NoPause | Out-Null", restart_script)
         self.assertIn("$startScript -NoControlPage -NoPause", restart_script)
+        for script_path, content in (
+            (control_server.ROOT / "tools" / "restart_singbox.ps1", restart_script),
+            (control_server.ROOT / "sing-box" / "start.ps1",
+             (control_server.ROOT / "sing-box" / "start.ps1").read_text(encoding="utf-8")),
+            (control_server.ROOT / "sing-box" / "stop.ps1",
+             (control_server.ROOT / "sing-box" / "stop.ps1").read_text(encoding="utf-8")),
+        ):
+            with self.subTest(script=script_path.name):
+                self.assertIn("-WindowStyle Hidden", content)
+                self.assertIn("-NonInteractive", content)
 
     def test_server_binds_only_loopback_and_requires_token_for_config(self):
         self.assertEqual(self.server.server_address[0], "127.0.0.1")
